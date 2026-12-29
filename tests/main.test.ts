@@ -545,6 +545,54 @@ test("Bad defined name", async () => {
   expect(result).toMatchSnapshot();
 });
 
+test("Should read a name on the line after the tag", async () => {
+  const result = await subject(`/**
+ * @param {string}
+ *   second - the name has a type
+ * @param
+ *   first the name has no type
+ * @param {{
+ *   a: string;
+ * }}
+ *   third the type has more lines
+ * @param
+ *   fourth
+ *   the description is on another line
+ * @param
+ *   {string} fifth The type is there too
+ * @param
+ *
+ *   text after a blank line
+ */
+function a(first, second) {}
+`);
+
+  expect(result).toEqual(`/**
+ * @param first The name has no type
+ * @param {string} second - The name has a type
+ * @param {{
+ *   a: string;
+ * }} third The type has more lines
+ * @param fourth The description is on another line
+ * @param {string} fifth The type is there too
+ * @param
+ *
+ *   Text after a blank line
+ */
+function a(first, second) {}
+`);
+  expect(await subject(result)).toEqual(result);
+
+  const callback = await subject(`/**
+ * @callback
+ * onChange the name isn't capitalized
+ */
+`);
+
+  expect(callback).toEqual(`/** @callback onChange The name isn't capitalized */
+`);
+});
+
 test("Long description memory leak", async () => {
   const result = await subject(`
   /** Configures custom logging for the {@link @microsoft/signalr.HubConnection}.

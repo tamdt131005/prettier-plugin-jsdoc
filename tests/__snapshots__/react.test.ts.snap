@@ -10,9 +10,9 @@ import { useLayout, useInlineStyle } from "./hooks";
 
 /**
  * @typedef {object} XAxisProps
- * @property {number} [spacingOuter] Spacing between the labels. Only
- *   applicable if \`scale=d3Scale.scaleBand\` and should then be equal to
- *   \`spacingOuter\` prop on the actual BarChart
+ * @property {number} [spacingOuter] Spacing between the labels. Only applicable
+ *   if \`scale=d3Scale.scaleBand\` and should then be equal to \`spacingOuter\`
+ *   prop on the actual BarChart
  *
  *   Default is \`0.05\`
  * @property {number} [spacingInner] Spacing between the labels. Only applicable

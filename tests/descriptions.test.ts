@@ -557,6 +557,59 @@ test("description on the line after tag name is capitalized", async () => {
   expect(result2).toEqual(result1);
 });
 
+test("Should format text on the line after the tag like text on its line", async () => {
+  const result1 = await subject(`/**
+ * @param {string} a
+ *   description on next line
+ * @param {string} b
+ *   This text fits exactly on the line of the tag when it moves
+ * @param {string} c
+ *
+ *   !? text after a blank line
+ * @param {string} d
+ *   - item
+ */
+`);
+
+  expect(result1).toEqual(`/**
+ * @param {string} a Description on next line
+ * @param {string} b This text fits exactly on the line of the tag when it moves
+ * @param {string} c
+ *
+ *   !? text after a blank line
+ * @param {string} d
+ *
+ *   - Item
+ */
+`);
+  expect(await subject(result1)).toEqual(result1);
+
+  const withoutStars = await subject(`/**
+  @param {string} a
+    description on next line
+ */
+`);
+
+  expect(withoutStars).toEqual(
+    `/** @param {string} a Description on next line */\n`,
+  );
+
+  const balanced = await subject(
+    `/**
+ * @param {string} a
+ *   description on next line
+ */
+`,
+    { jsdocLineWrappingStyle: "balance" },
+  );
+
+  expect(balanced).toEqual(`/**
+ * @param {string} a
+ *   Description on next line
+ */
+`);
+});
+
 test("`#` in text", async () => {
   const result1 = await subject(
     `/**

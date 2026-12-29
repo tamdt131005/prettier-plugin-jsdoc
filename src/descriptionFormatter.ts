@@ -181,6 +181,10 @@ async function formatDescription(
   text = text.replace(/^(\d+)[-][\s|]+/g, "$1. "); // Start
   text = text.replace(/\n+(\s*\d+)[-][\s]+/g, "\n$1. ");
 
+  // Without stars, the indentation of the tag is left before the line break. In
+  // Markdown, spaces at the end of a line are a hard break.
+  text = text.replace(/^[ \t]+\n/, "\n");
+
   const fencedCodeBlocks = text.matchAll(/(`{3,}|~{3,})[^`\n]*\n[\s\S]+?\1/gm);
   const indentedCodeBlocks = text.matchAll(
     /^\r?\n^(?:(?:(?:[ ]{4}|\t).*(?:\r?\n|$))+)/gm,
@@ -227,6 +231,7 @@ async function formatDescription(
   );
 
   const rootAst = fromMarkdown(text, { mdastExtensions: [keepEscapes] });
+  const placeholder = text.slice(0, tagStringLength);
 
   async function stringifyASTWithoutChildren(
     mdAst: Content | Root,
@@ -435,7 +440,11 @@ async function formatDescription(
 
                   // Helper: Apply greedy wrapping
                   const applyGreedyWrapping = (text: string): string => {
-                    const singleLine = text.replace(/\s+/g, " ");
+                    let singleLine = text.replace(/\s+/g, " ");
+                    // The text was on the line after the tag
+                    if (singleLine.startsWith(`${placeholder} `)) {
+                      singleLine = singleLine.replace(" ", "");
+                    }
                     const formatted = applyStandardFormatting(singleLine);
                     return breakDescriptionToLines(
                       formatted,

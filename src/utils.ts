@@ -153,9 +153,11 @@ function capitalizer(str: string): string {
     return str;
   }
 
-  const leadingNewLines = str.match(/^(?:\r?\n)+/)?.[0];
-  if (leadingNewLines) {
-    return leadingNewLines + capitalizer(str.slice(leadingNewLines.length));
+  // The text can start on the next line. After a blank line, the indentation can
+  // be the one of a code block
+  const start = str.match(/^[ \t]*\r?\n[ \t]*(?=\S)/)?.[0];
+  if (start) {
+    return start + capitalizer(str.slice(start.length));
   }
 
   if (str.match(/^https?:\/\//i)) {

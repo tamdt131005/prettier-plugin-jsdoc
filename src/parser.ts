@@ -13,6 +13,7 @@ import {
   TAGS_DESCRIPTION_NEEDED,
   TAGS_GROUP_HEAD,
   TAGS_GROUP_CONDITION,
+  TAGS_NAME_NEEDED,
   TAGS_NAMELESS,
   TAGS_ORDER,
   TAGS_SYNONYMS,
@@ -127,6 +128,7 @@ export const getParser = (
 
         mergeDecoratorsIntoExamples(parsed);
         normalizeTags(parsed);
+        parsed.tags = parsed.tags.map(readNameOnNextLine);
         convertCommentDescToDescTag(parsed);
 
         const commentContentPrintWidth = getIndentationWidth(
@@ -764,6 +766,39 @@ function normalizeTags(parsed: Block): void {
       };
     },
   );
+}
+
+/**
+ * The name can be on the line after the tag. `comment-parser` only looks for it
+ * there if the tag has a type, and adds the start of that line to the
+ * description.
+ */
+function readNameOnNextLine(spec: Spec): Spec {
+  const { tag, source } = spec;
+  const line = source.findIndex(
+    ({ tokens }) => tokens.name || tokens.description,
+  );
+
+  if (line < 1 || !TAGS_NAME_NEEDED.includes(tag)) return spec;
+
+  let named: Spec = { ...spec, source: source.slice(line) };
+
+  if (!source[line].tokens.name) {
+    const { tag, type } = source[line - 1].tokens;
+    const { description } = source[line].tokens;
+    // After an empty line or with a brace, it's not a name
+    if (!(tag || type) || description.startsWith("{")) return spec;
+
+    named = nameTokenizer()(named);
+  }
+
+  named = descriptionTokenizer("preserve")(named);
+
+  return {
+    ...named,
+    source,
+    description: named.description.replace(/^[ \t]+/, ""),
+  };
 }
 
 /**
